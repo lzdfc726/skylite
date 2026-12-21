@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openskidive"
+version = "0.1.0"
+description = "Interruptible Gemini Live desktop control and latency measurements on Windows"
+requires-python = ">=3.11"
+dependencies = [
+  "google-genai==3.9.0",
+  "mss==10.2.0",
+  "pillow==13.0.0",
+  "python-dotenv==1.2.4",
+  "requests>=2.32,<3",
+  "websockets>=15,<18",
+  "sounddevice==0.5.6",
+  "webrtcvad-wheels==2.0.14.post1",
+  "comtypes>=1.4.11,<2; sys_platform == 'win32'",
+  "python-docx>=1.2,<2",
+  "playwright==1.66.1",
+  "lxml>=5,<7",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+
+[project.scripts]
+openskidive = "openskidive.__main__:main"
+
+[tool.setuptools]
+packages = ["openskidive"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
