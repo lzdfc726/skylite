@@ -19,7 +19,7 @@ from . import relay
 from .studio import Art, Studio, BG, DARK, TEAL, MUTED, PURPLE, HEIGHT, WIDTH
 
 
-TITLE = "OpenSkidive · Voice Studio · Unified"
+TITLE = "Skylite · Voice Studio"
 # The runtime can link just its package to the Git checkout. Keep its own logs and settings.
 ROOT = Path(__file__).parents[1].resolve()
 MODE_FILE = ROOT / "runs" / "studio-access.txt"
@@ -183,7 +183,7 @@ def flags(model=0, mode=0, prepare=False, *, background=True, log_transcripts=Fa
     argv = ["run", "--scheduler", "--decision", PROVIDERS[model], "--asr-lanes", "4",
             "--session-policy", policy if policy in ("legacy", "shadow", "active") else "active"]
     if model == 0:
-        argv.append("--unified")
+        argv.append("--auto")
         if log_transcripts:
             argv.append("--log-transcripts")
         argv.append("--background-tasks" if background else "--no-background-tasks")

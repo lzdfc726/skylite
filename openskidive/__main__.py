@@ -705,8 +705,9 @@ class Desktop:
 
 
 def options(argv=None):
-    p = argparse.ArgumentParser(prog="openskidive")
+    p = argparse.ArgumentParser(prog="skylite")
     cmds = p.add_subparsers(required=True, dest="command")
+    cmds.add_parser("studio", help="Open Skylite Voice Studio")
     cmds.add_parser("doctor", help="Check local dependencies and devices, no network")
     apps = cmds.add_parser("apps", help="List or match local application commands without network or screen capture")
     app_input = apps.add_mutually_exclusive_group()
@@ -723,7 +724,8 @@ def options(argv=None):
                      help="Align recent pointer gestures with speech and send visual hints (default on)")
     run.add_argument("--scheduler", action="store_true",
                      help="Separate Transcribe Live, local routing and model decisions")
-    run.add_argument("--unified", action="store_true",
+    run.add_argument("--unified", action="store_true", help=argparse.SUPPRESS)
+    run.add_argument("--auto", dest="unified", action="store_true",
                      help="Auto scheduler with isolated tasks, scoped research and four ASR lanes")
     run.add_argument("--phase3", action="store_true", help="Gemini Live tools and isolated background agents (Auto)")
     run.add_argument("--log-transcripts", action="store_true",
@@ -1067,6 +1069,10 @@ def main():
     if sys.platform != "win32":
         raise SystemExit("Windows required for desktop control")
     try:
+        if args.command == "studio":
+            from .launcher import main as launch_studio
+            launch_studio()
+            return 0
         if args.command == "doctor":
             doctor(key, args)
             return 0

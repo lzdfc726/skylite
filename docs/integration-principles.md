@@ -1,4 +1,4 @@
-# OpenSkiDive 整合版设计原则
+# Skylite 设计原则
 
 **版本 v1 · 原则已确认，整合版已实现，已完成[首轮麦克风实测](unified-mic-latency.md)。** 适用于 Phase 1+2 与 Phase 3 整合后的 Auto 模式。两个原版保留为对照。本文规定整合时的取舍，不改变原版的运行行为。
 

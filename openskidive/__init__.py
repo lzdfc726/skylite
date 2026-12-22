@@ -1,1 +1,1 @@
-"""OpenSkiDive, a Windows voice and screen controller."""
+"""Skylite, a Windows voice and screen controller."""

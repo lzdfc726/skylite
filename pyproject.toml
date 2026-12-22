@@ -1,11 +1,14 @@
 [build-system]
-requires = ["setuptools>=75"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "openskidive"
+name = "skylite"
 version = "0.1.0"
-description = "Interruptible Gemini Live desktop control and latency measurements on Windows"
+description = "Skylite is a voice-driven desktop agent for Windows with parallel transcription and interruptible actions."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
   "google-genai==3.9.0",
@@ -22,13 +25,19 @@ dependencies = [
   "lxml>=5,<7",
 ]
 
+[project.urls]
+Repository = "https://github.com/lzdfc726/skylite"
+
 [project.optional-dependencies]
+vision = ["rapidocr>=3.10,<4", "onnxruntime>=1.24,<2"]
 test = ["pytest>=8,<10"]
 
 [project.scripts]
+skylite = "skylite:main"
 openskidive = "openskidive.__main__:main"
 
 [tool.setuptools]
+py-modules = ["skylite"]
 packages = ["openskidive"]
 
 [tool.pytest.ini_options]

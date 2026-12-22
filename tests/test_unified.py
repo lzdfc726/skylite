@@ -18,6 +18,27 @@ from test_phase3 import GOAL, config, replace_services, setup
 from test_scheduler import make, running, until
 
 
+def test_skylite_entry_points(monkeypatch, capsys):
+    import skylite
+    from openskidive import __main__ as cli
+    assert launcher.TITLE == "Skylite · Voice Studio"
+    assert options(["run", "--auto"]).asr_lanes == 4
+    assert options(["run", "--auto", "--no-background-tasks"]).background_tasks is False
+    assert not options(["run", "--auto"]).execute
+    assert options(["studio"]).command == "studio"
+    with pytest.raises(SystemExit) as info:
+        options(["run", "--help"])
+    assert info.value.code == 0
+    help_text = capsys.readouterr().out
+    assert "skylite run" in help_text and "--auto" in help_text and "--unified" not in help_text
+    opened = []
+    monkeypatch.setattr(cli.sys, "argv", ["skylite", "studio"])
+    monkeypatch.setattr(cli.sys, "platform", "win32")
+    monkeypatch.setattr(launcher, "main", lambda: opened.append(True))
+    monkeypatch.setattr(cli, "load_dotenv", lambda *_: None)
+    assert skylite.main() == 0 and opened == [True]
+
+
 def test_studio_auto_uses_the_combined_path():
     args = options(launcher.flags())
     assert args.unified

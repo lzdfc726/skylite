@@ -47,7 +47,7 @@ class Board:
     def __init__(self):
         import tkinter as tk
         self.root = tk.Tk()
-        self.root.title("OpenSkiDive | scroll test")
+        self.root.title("Skylite | scroll test")
         self.root.attributes("-topmost", True)
         self.root.resizable(False, False)
         self.root.geometry("280x115+30+65")

@@ -2,7 +2,7 @@
 
 ## 使用
 
-沿用桌面“OpenSkidive Voice Studio（新版 Phase 1+2）”快捷方式。更新代码后完整退出旧进程再打开。选择 **Live · Allow clicks** 并确认。**Preview** 只展示拟执行的步骤。**Live · No clicks** 支持窗口管理，禁止执行按钮和菜单操作。按 Esc 或说“停一下”可中止后续步骤，已经交给系统的请求不能撤回。
+双击 [Start-Voice-Studio.cmd](../Start-Voice-Studio.cmd) 打开 Skylite。更新代码后完整退出旧进程再打开。选择 **Live · Allow clicks** 并确认。**Preview** 只展示拟执行的步骤。**Live · No clicks** 支持窗口管理，禁止执行按钮和菜单操作。按 Esc 或说“停一下”可中止后续步骤，已经交给系统的请求不能撤回。
 
 | 场景 | 试着说 | 处理方式 |
 | --- | --- | --- |

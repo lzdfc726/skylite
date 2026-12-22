@@ -98,7 +98,7 @@ def paper_summary(answer, sources, *, title="论文摘要汇编", table=False):
     if set(re.findall(r"\[(\d+)\]", answer)) != {str(i+1) for i in range(len(sources))}:
         raise ValueError("missing_citation")
     doc = _document(title)
-    doc.core_properties.author = "OpenSkidive"
+    doc.core_properties.author = "Skylite"
     if any(s.url.startswith(SCHOLAR) for s in sources):
         doc.add_paragraph("谷歌学术条目仅依据检索页片段整理，链接指向题名检索，未核实全文。")
     for line in answer.splitlines():

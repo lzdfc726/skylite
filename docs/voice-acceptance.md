@@ -4,7 +4,7 @@
 
 ## 本机复测
 
-打开桌面的 **OpenSkidive Voice Studio**。面板默认不启动麦克风和云端会话。需要点链接时选择 **Live · Allow clicks**，点击 **Start live control** 并确认。切到目标窗口再说话。**Preview** 只演示，不打开链接或写文件。**Live · No clicks** 可以滚动和玩 2048。
+双击 [Start-Voice-Studio.cmd](../Start-Voice-Studio.cmd) 打开 **Skylite · Voice Studio**。面板默认不启动麦克风和云端会话。需要点链接时选择 **Live · Allow clicks**，点击 **Start live control** 并确认。切到目标窗口再说话。**Desktop preview** 仅预览前台输入，后台权限单独控制。**Live · No clicks** 可以滚动和玩 2048。
 
 面板 **Transcript & actions** 和桌面悬浮条显示转写、执行中的动作和结果。中间转写可能更改，普通指令等到最终转写再执行。说 **Stop** 停止当前任务，按 **Esc** 结束会话。开始之前可以用 **Choose Word file** 选择本地 DOCX，或用 **New note** 取消选择。**Open document** 打开当前文件。
 

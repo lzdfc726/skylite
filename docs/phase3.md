@@ -1,6 +1,6 @@
 # Phase 3 使用说明
 
-双击本目录的 [Start-Voice-Studio.cmd](../Start-Voice-Studio.cmd)，确认窗口标题为 **OpenSkidive · Voice Studio · Unified**。开始前先停止其他版本的监听，避免两个进程对同一段语音各执行一次。
+双击项目根目录的 [Start-Voice-Studio.cmd](../Start-Voice-Studio.cmd)，确认窗口标题为 **Skylite · Voice Studio**。开始前先停止其他版本的监听，避免两个进程对同一段语音各执行一次。
 
 ## 试用
 

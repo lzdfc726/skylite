@@ -9,6 +9,6 @@ if not exist "%PYTHON_EXE%" (
   pause
   exit /b 1
 )
-"%PYTHON_EXE%" -B -X utf8 -m openskidive.launcher
+"%PYTHON_EXE%" -B -X utf8 -m skylite studio
 if errorlevel 1 pause
 endlocal

@@ -133,7 +133,7 @@ class Studio:
         root.resizable(False, False)
         base = Art(WIDTH, HEIGHT, BG)
         base.im.paste(brand(96), (66, 54))
-        base.text(64, 32, "OpenSkidive", 21, bold=True)
+        base.text(64, 32, "Skylite", 21, bold=True)
         base.im.paste(banner(), (66, 198))
         base.rect(22, 224, 460, 233, 18, "#FFFFFF", "#E6E7F1")
         base.text(40, 246, "Decision model", 13, bold=True)
