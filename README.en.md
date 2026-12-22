@@ -1,6 +1,6 @@
 # Skylite
 
-[简体中文](README.md) · **English**　|　[Design](#how-the-three-mechanisms-work-together) · [Architecture](#architecture) · [Performance](#performance) · [Setup and launch](#setup-and-launch) · [Local OCR](#local-ocr) · [API settings](#api-settings)
+[简体中文](README.md) · **English**　|　[Design](#how-the-three-mechanisms-work-together) · [Architecture](#architecture) · [Setup and launch](#setup-and-launch) · [Local OCR](#local-ocr) · [API settings](#api-settings)
 
 Skylite is an open-source voice assistant for Windows inspired by **Skydive**. It pairs a local harness with speech recognition and vision-language model APIs to recreate the experience of talking to your desktop. Point at a control, correct yourself mid-command, or hand off work while you keep using the screen. Skylite is an independent project with no official affiliation with Skydive.
 
@@ -28,8 +28,6 @@ These are [stream scheduling parameters](openskidive/voice_race.py). During roug
 - **Earlier endpoints.** For a single page turn or scroll, two matching full transcripts or stable cross-model evidence that includes a long stream can lower the usual desktop silence threshold from 600 ms to 200 ms. Interim evidence must remain stable for at least 160 ms and cover the latest strong frame. Eligible label clicks can use 240 ms and app launches or switches can use 320 ms.
 - **Corrections.** In “Next page … actually, previous page,” resumed speech revokes the early endpoint. A and B can each replay the prefix on a spare connection and resume once. Late results from the replaced connection are discarded.
 - **Permission to act.** The final transcript still goes through arbitration. For example, matching full navigation transcripts from C and D can resolve a stalled fast stream that contains only a strict prefix of both, provided there is no negation or further clause. Conflicting arguments, corrections and writes receive stricter checks. After the endpoint, eligible short commands can wait up to 3 seconds for final evidence, and ordinary requests up to 8 seconds. The global timeout caps both. A timeout never relaxes execution checks. [Endpoint and arbitration rules in Chinese](docs/short-command-timing.md)
-
-In one measured page turn, B returned a final transcript about **697 ms** after the acoustic end of speech. The local endpoint arrived at **709.8 ms**, leaving **3.8 ms** for transcript selection. The window received the key at **747.7 ms**. This was the only one of 24 attempts under 800 ms. [See the full results](#performance).
 
 ### 2. Tiered delegation keeps the desktop available during longer jobs
 
@@ -163,119 +161,6 @@ Start with Gemini in the [`.env.example` template](.env.example). Check voice an
 **Other options**　Fixed Qwen3-VL-Plus mode uses `RELAY_*` with `POST /chat/completions`. For a separate GPT provider, set both `MY_OWN_BASE_URL` and `MY_OWN_API_KEY`. GPT gives this pair priority. Fixed models disable Auto background delegation. Isolated browsing tries Edge, Chrome and Playwright Chromium in order. If needed, run `& $py -m playwright install chromium`.
 
 **Data and permissions**　Online sessions send audio and may send transcripts, screen content or research material. Desktop preview limits input. Background access is a separate permission and may allow network requests and creation of requested files. Parallel streams and prefetching can incur additional charges. Close sensitive windows, keep credentials in your local `.env`, and keep logs and exports in `runs/` out of Git.
-
-## Performance
-
-### From the end of speech to a key event
-
-A speaker played the same synthesized Mandarin page-down command on one Windows machine. A real microphone captured it and four Gemini streams transcribed it in the cloud. Timing starts at the end of the phrase matched in the microphone waveform and stops when the test window receives a single Page Down event. It includes endpoint detection, arbitration and key delivery. Screen repaint time is excluded.
-
-| Version and load | Successful | Within 1 s | Within 2 s | Success P50 | Success P95 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Baseline · Idle | 11/12 | 1/12 | 9/12 | 1,334.6 ms | 2,668.2 ms |
-| Current · Idle | 11/12 | 2/12 | 11/12 | 1,303.6 ms | 1,489.4 ms |
-| Baseline · Background analysis | 11/12 | 0/12 | 8/12 | 1,401.5 ms | 3,269.5 ms |
-| Current · Background analysis | 10/12 | 3/12 | 10/12 | 1,296.1 ms | 1,563.8 ms |
-| **Current · Combined** | **21/24** | **5/24** | **21/24** | **1,303.6 ms** | **1,514.9 ms** |
-
-**Completion within two seconds rose from 70.8% to 87.5%. Overall success fell from 91.7% to 87.5%.** The test command allowlist blocked two baseline attempts. Three current attempts timed out during arbitration. Neither version sent duplicate keys. Both used four streams. The comparison covers changes to endpoint detection, stream replacement and arbitration together, so it cannot isolate the benefit of adding streams. Twelve attempts per condition are too few to establish the impact of background work.
-
-| Current version by stage | Samples | P50 | P95 |
-| --- | ---: | ---: | ---: |
-| Acoustic end → local endpoint | 24 | 804.5 ms | 822.6 ms |
-| Local endpoint → transcript selected | 21 | 535.0 ms | 662.4 ms |
-| Transcript selected → key received | 21 | 33.3 ms | 52.6 ms |
-
-**Why can a 200 ms threshold take longer?** In the 10 trials that qualified for the shorter threshold, the last frame classified as speech lagged the acoustic end by a median of about 204 ms. By the endpoint, the median accumulated silence was 530 ms. Skylite lowers the threshold only once sufficient recognition evidence arrives. The median time to the endpoint was 735.4 ms in this group, and all 10 attempts succeeded. Of the 14 attempts that kept the 600 ms threshold, 11 succeeded. The groups differed in evidence quality, so the gap cannot establish a causal speedup. [Method and timeout analysis in Chinese](docs/unified-mic-latency.md)
-
-### Background workloads
-
-The current version completed **all four five-part analysis jobs**. Each covered on-device, cloud and hybrid inference, streaming speech recognition and real-time screen understanding. Gemini Live chose `parallel_tasks`, then GPT analyzed the items and synthesized the results. At the end of each of the 12 foreground commands under load, one to three GPT requests were in flight.
-
-| Timing interval | Samples | Median |
-| --- | ---: | ---: |
-| Gemini Live tool selection and dispatch acceptance | 4 | 2.51 s |
-| GPT analysis of one item | 20 | 5.93 s |
-| GPT synthesis | 4 | 7.48 s |
-| Background job submission to completion | 4 | **24.64 s** |
-
-Jobs took 21.22–26.10 s. Subtasks overlap, so adding the stage medians would give a misleading total. These jobs measured five-part analysis and excluded paper downloads and Word delivery.
-
-### Local OCR target lookup
-
-The benchmark ran on an Intel Core Ultra 7 255H with RapidOCR 3.10.1 and ONNX Runtime 1.24.4. A synthetic 1280 × 720 window contained eight Chinese labels. After warm-up, the benchmark rotated through three cache states, 30 trials each. Timing covers `Index.lookup`, including worker scheduling, recognition, a fresh read of the target crop and validation. All 90 lookups located the “工具栏” (toolbar) label.
-
-| Cache state | Test condition | P50 | P95 |
-| --- | --- | ---: | ---: |
-| Full scan | No index available | 658.4 ms | 800.6 ms |
-| Partial update | Only the lower-right status label changed | 64.5 ms | 77.2 ms |
-| Cache hit | Same frame, reuse index and reread the target | **35.3 ms** | **44.1 ms** |
-
-On this fixture, a cache hit saved about **623 ms** at the median compared with a full scan. This in-memory benchmark excludes screen capture, speech, network and mouse input. An independent 90-lookup rerun with the script below produced P50 values of 670.0, 67.8 and 36.3 ms respectively. Screen density, fonts and hardware affect the result.
-
-<details>
-<summary>Reproduce the local OCR benchmark</summary>
-
-Run this Python code from the repository root in an environment with the `[vision]` extra and the Windows Microsoft YaHei font. Each row prints the scan mode, sample count, P50 and P95 in milliseconds. The script resets the index to control the initial cache state for each trial.
-
-```python
-import asyncio
-import math
-import os
-from pathlib import Path
-from statistics import median
-from time import perf_counter_ns
-from types import SimpleNamespace
-
-from PIL import Image, ImageDraw, ImageFont
-from openskidive.grounding import Index
-
-font = ImageFont.truetype(str(Path(os.environ["WINDIR"]) / "Fonts/msyh.ttc"), 36)
-region = (0, 0, 1280, 720)
-
-def frame(badge):
-    image = Image.new("RGB", (1280, 720), "white")
-    draw = ImageDraw.Draw(image)
-    labels = ["工具栏", "文件", "编辑", "视图", "帮助", "搜索", "主页", badge]
-    for i, label in enumerate(labels):
-        xy = (70 + (i % 4) * 300, 70 + (i // 4) * 480)
-        draw.text(xy, label, font=font, fill="#111111")
-    return SimpleNamespace(window=123, pixels=image)
-
-async def bench():
-    index = Index()
-    current = frame("状态二")
-    seeds = {"full": None}
-    try:
-        for mode, ref in [("partial", frame("状态一")), ("cached", current)]:
-            index.last = None
-            await index.lookup(ref, region, 1, "工具栏", "演示", None)
-            seeds[mode] = index.last
-        modes = list(seeds)
-        times = {key: [] for key in modes}
-        for i in range(-1, 30):
-            offset = i % 3
-            for key in modes[offset:] + modes[:offset]:
-                index.last = seeds[key]
-                start = perf_counter_ns()
-                hit, mode = await index.lookup(current, region, 1, "工具栏", "演示", None)
-                ms = (perf_counter_ns() - start) / 1e6
-                assert mode == key and hit.label == "工具栏" and hit.source == "ocr"
-                assert 65 <= hit.point[0] <= 185 and 70 <= hit.point[1] <= 125
-                if i >= 0:
-                    times[key].append(ms)
-        for key, values in times.items():
-            p95 = sorted(values)[math.ceil(len(values) * 0.95) - 1]
-            print(key, len(values), round(median(values), 1), round(p95, 1))
-    finally:
-        index.close()
-
-asyncio.run(bench())
-```
-
-</details>
-
-P50 is the sample median. P95 uses the value at position ⌈0.95 × sample count⌉ in ascending order. Speech latency uses successful actions, except the endpoint stage, which includes all attempts. Each individual condition had only 10 or 11 successes, so its P95 equals its maximum. Stage percentiles are calculated independently.
 
 ## Offline regression tests
 

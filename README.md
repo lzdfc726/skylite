@@ -1,6 +1,6 @@
 # Skylite
 
-**简体中文** · [English](README.en.md)　|　[技术详解](#三项技术如何协作) · [整体架构](#整体架构) · [性能实测](#性能实测) · [配置与运行](#配置与运行) · [本地 OCR](#本地-ocr) · [API 配置建议](#api-配置建议)
+**简体中文** · [English](README.en.md)　|　[技术详解](#三项技术如何协作) · [整体架构](#整体架构) · [配置与运行](#配置与运行) · [本地 OCR](#本地-ocr) · [API 配置建议](#api-配置建议)
 
 Skylite 是一个受 **Skydive** 启发的 Windows 开源语音桌面助手。它用本地执行框架（harness）连接语音识别与视觉语言模型（VL）的 API，尝试在 Windows 上复现 Skydive 的交互体验。你可以指着屏幕说出目标，在执行中改口，或把耗时工作交给后台。Skylite 是独立实现，与 Skydive 官方无隶属关系。
 
@@ -28,8 +28,6 @@ Skylite 是一个受 **Skydive** 启发的 Windows 开源语音桌面助手。�
 - **提前断句**。单步翻页或滚动在两路完整终稿一致，或跨模型稳定证据包含长通道时，可将普通桌面的默认静音门槛从 600 ms 降到 200 ms。临时转写需稳定至少 160 ms 且覆盖最新强音。符合条件的文字点击、启动或切换应用分别可用 240 ms、320 ms 门槛。
 - **处理改口**。听到“下一页……不对，上一页”时，续说会撤销提前断句。已截断的 A、B 各可通过备用连接重放前缀并续收一次，旧连接的迟到结果失效。
 - **决定能否执行**。断句后仍要核对终稿。以翻页为例，C、D 的完整终稿一致，快通道只停在两者共同的严格前缀，且没有否定或追加条件时，可以提前通过。参数冲突、改口和写入操作保留更严格的检查。符合条件的短口令在断句后最多等 3 秒，普通请求最多等 8 秒，两者都受全局超时限制。超时不会放宽执行条件。[断句与仲裁规则](docs/short-command-timing.md)
-
-一次实际翻页中，B 的终稿在声学句尾后约 **697 ms** 到达，本地在 **709.8 ms** 确认断句，随后仅用 **3.8 ms** 完成转写选择。窗口在 **747.7 ms** 收到按键。这是 24 次尝试中唯一一次低于 800 ms 的结果。[完整分布见下方](#性能实测)。
 
 ### 2. 分级委派让复杂任务和桌面操作共存
 
@@ -163,119 +161,6 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 **其他配置**　固定选择 Qwen3-VL-Plus 时，`RELAY_*` 用于 `POST /chat/completions`。若 GPT 使用另一家服务，成对填写 `MY_OWN_BASE_URL` 和 `MY_OWN_API_KEY`，GPT 优先使用这组配置。固定模型模式不启用 Auto 后台委派。独立浏览器依次尝试 Edge、Chrome 和 Playwright Chromium，必要时运行 `& $py -m playwright install chromium`。
 
 **数据与权限**　在线模式会发送音频，按任务还可能发送转写、画面或研究材料。预览模式仅限制桌面输入，后台权限单独控制。开启后台后可联网，并在明确要求和授权下新建文件。多路连接和预取可能产生额外费用。请关闭敏感窗口，将密钥留在本机 `.env`，不要提交 `runs/` 中的日志和导出文件。
-
-## 性能实测
-
-### 语音结束到窗口收到按键
-
-在同一台 Windows 机器上用扬声器播放固定的中文合成口令“向下翻一页”，真实麦克风采集，四路 Gemini 云端转写。起点是从麦克风波形匹配出的口令末尾，终点是测试窗口收到一次 Page Down。计时包含断句、转写仲裁和实际按键投递，截止于窗口回调，未计入画面重绘。
-
-| 版本和负载 | 成功 | 1 秒内 | 2 秒内 | 成功 P50 | 成功 P95 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 优化前 · 后台空闲 | 11/12 | 1/12 | 9/12 | 1,334.6 ms | 2,668.2 ms |
-| 当前版 · 后台空闲 | 11/12 | 2/12 | 11/12 | 1,303.6 ms | 1,489.4 ms |
-| 优化前 · 后台分析 | 11/12 | 0/12 | 8/12 | 1,401.5 ms | 3,269.5 ms |
-| 当前版 · 后台分析 | 10/12 | 3/12 | 10/12 | 1,296.1 ms | 1,563.8 ms |
-| **当前版 · 合计** | **21/24** | **5/24** | **21/24** | **1,303.6 ms** | **1,514.9 ms** |
-
-**2 秒内完成率从 70.8% 提高到 87.5%，总成功率从 91.7% 降至 87.5%。** 优化前有 2 次被测试口令白名单拦截，当前版有 3 次转写仲裁超时，两版均未出现重复按键。两组都使用四路转写，对比的是一组断句、重接和仲裁改动，无法单独量出增加通道的收益。各工况仅 12 次，后台负载的影响还需更多样本验证。
-
-| 当前版本的耗时分解 | 样本 | P50 | P95 |
-| --- | ---: | ---: | ---: |
-| 声学句尾 → 本地确认断句 | 24 | 804.5 ms | 822.6 ms |
-| 确认断句 → 选定转写 | 21 | 535.0 ms | 662.4 ms |
-| 选定转写 → 窗口收到按键 | 21 | 33.3 ms | 52.6 ms |
-
-**为什么 200 ms 门槛仍会等更久？** 10 次触发短门槛的口令中，VAD 最后一个有声帧比声学句尾晚约 204 ms，断句时已累计的静音中位数为 530 ms。只有等转写证据满足条件，系统才会降低门槛。该组断句中位数为 735.4 ms，10 次均成功。其余 14 次沿用 600 ms，成功 11 次。两组的证据质量不同，不能直接用差值推算收益。[测量方法与超时分析](docs/unified-mic-latency.md)
-
-### 后台复杂任务
-
-当前版本的负载组运行了 **4 个五项分析任务，全部完成**。任务涵盖端侧、云端和混合推理、流式语音识别、实时屏幕理解。每个任务由 Gemini Live 选择 `parallel_tasks`，GPT 分项分析后汇总。12 次带负载的前台口令结束时，均有 1–3 个 GPT 请求在途。
-
-| 计时范围 | 样本数 | 中位耗时 |
-| --- | ---: | ---: |
-| Gemini Live 选择并确认分派工具 | 4 | 2.51 s |
-| GPT 单项分析 | 20 | 5.93 s |
-| GPT 汇总 | 4 | 7.48 s |
-| 后台任务提交至完成 | 4 | **24.64 s** |
-
-任务总耗时为 21.22–26.10 s。子任务并行执行，各阶段中位数不能相加。这里统计的是五项分析任务，论文下载和 Word 交付没有计入。
-
-### 本地 OCR 定位
-
-在 Intel Core Ultra 7 255H 上，使用 RapidOCR 3.10.1 和 ONNX Runtime 1.24.4，对一幅含 8 个中文标签的 1280 × 720 合成窗口做对照。模型预热后轮换三种缓存状态，每种 30 次。计时覆盖 `Index.lookup` 提交、识别、目标小图复读和校验。全部 90 次都定位到“工具栏”。
-
-| 缓存状态 | 测试条件 | P50 | P95 |
-| --- | --- | ---: | ---: |
-| 整窗扫描 | 没有可用索引 | 658.4 ms | 800.6 ms |
-| 局部更新 | 仅右下角状态文字变化 | 64.5 ms | 77.2 ms |
-| 缓存命中 | 画面未变，复用索引并复读目标 | **35.3 ms** | **44.1 ms** |
-
-这张测试图上，缓存命中比整窗扫描少用约 **623 ms**。测试使用内存中的图像，不含屏幕捕获、语音、联网或鼠标输入。用下方脚本独立复跑 90 次，三种状态的 P50 依次为 670.0、67.8、36.3 ms。页面密度、字体和设备都会影响实际表现。
-
-<details>
-<summary>复测本地 OCR 定位</summary>
-
-在项目根目录，用已安装 `[vision]` 的虚拟环境运行下方 Python 代码。需要 Windows 微软雅黑字体。每行依次输出扫描模式、样本数、P50 和 P95，单位为毫秒。脚本只在测试中重置索引以控制起始状态。
-
-```python
-import asyncio
-import math
-import os
-from pathlib import Path
-from statistics import median
-from time import perf_counter_ns
-from types import SimpleNamespace
-
-from PIL import Image, ImageDraw, ImageFont
-from openskidive.grounding import Index
-
-font = ImageFont.truetype(str(Path(os.environ["WINDIR"]) / "Fonts/msyh.ttc"), 36)
-region = (0, 0, 1280, 720)
-
-def frame(badge):
-    image = Image.new("RGB", (1280, 720), "white")
-    draw = ImageDraw.Draw(image)
-    labels = ["工具栏", "文件", "编辑", "视图", "帮助", "搜索", "主页", badge]
-    for i, label in enumerate(labels):
-        xy = (70 + (i % 4) * 300, 70 + (i // 4) * 480)
-        draw.text(xy, label, font=font, fill="#111111")
-    return SimpleNamespace(window=123, pixels=image)
-
-async def bench():
-    index = Index()
-    current = frame("状态二")
-    seeds = {"full": None}
-    try:
-        for mode, ref in [("partial", frame("状态一")), ("cached", current)]:
-            index.last = None
-            await index.lookup(ref, region, 1, "工具栏", "演示", None)
-            seeds[mode] = index.last
-        modes = list(seeds)
-        times = {key: [] for key in modes}
-        for i in range(-1, 30):
-            offset = i % 3
-            for key in modes[offset:] + modes[:offset]:
-                index.last = seeds[key]
-                start = perf_counter_ns()
-                hit, mode = await index.lookup(current, region, 1, "工具栏", "演示", None)
-                ms = (perf_counter_ns() - start) / 1e6
-                assert mode == key and hit.label == "工具栏" and hit.source == "ocr"
-                assert 65 <= hit.point[0] <= 185 and 70 <= hit.point[1] <= 125
-                if i >= 0:
-                    times[key].append(ms)
-        for key, values in times.items():
-            p95 = sorted(values)[math.ceil(len(values) * 0.95) - 1]
-            print(key, len(values), round(median(values), 1), round(p95, 1))
-    finally:
-        index.close()
-
-asyncio.run(bench())
-```
-
-</details>
-
-除特别说明外，P50 取样本中位数，P95 取排序后第 ⌈0.95 × 样本数⌉ 项。语音延迟只统计成功动作，断句阶段包含全部尝试。单个工况的成功样本只有 10 或 11 条，P95 等于该组最大值。各阶段分位数独立计算。
 
 ## 离线回归测试
 
